@@ -12,7 +12,7 @@ export const profile = {
   // Fill these in and the links appear in the header and contact section.
   links: {
     linkedin: "",
-    github: "",
+    github: "https://github.com/Danyalmoghadam",
     scholar: "",
   },
   languages: ["Persian (native)", "English (advanced)", "Arabic (advanced)"],
@@ -144,6 +144,7 @@ export type Project = { year?: number; title: string; tags: string[] };
 
 export const projects: Project[] = [
   { year: 2026, title: "LLM-based chatbot for data analysis", tags: ["LLM", "Analytics"] },
+  { year: 2026, title: "Hybrid RAG pipeline over a Persian FAQ knowledge base", tags: ["RAG", "FAISS"] },
   { year: 2025, title: "EV charging price optimisation with deep reinforcement learning", tags: ["Deep RL", "EV"] },
   { year: 2024, title: "EV charging load forecasting on the power grid with deep learning", tags: ["Deep learning", "Forecasting"] },
   { year: 2024, title: "Short-circuit fault resistance estimation in solar cells", tags: ["Machine learning", "PV"] },
@@ -181,6 +182,7 @@ export const toolkit: { group: string; items: { name: string; level?: "Advanced"
       { name: "Machine & deep learning", level: "Proficient" },
       { name: "Deep reinforcement learning" },
       { name: "Transformers & LLM applications" },
+      { name: "RAG · FAISS · Hugging Face" },
     ],
   },
   {
@@ -194,9 +196,17 @@ export const toolkit: { group: string; items: { name: string; level?: "Advanced"
 ];
 
 // Portfolio slots. Add an href to a slot and it turns into a live link.
-export type CaseStudy = { title: string; summary: string; tags: string[]; href?: string };
+export type CaseStudy = { title: string; summary: string; tags: string[]; href?: string; kind?: string };
 
 export const caseStudies: CaseStudy[] = [
+  {
+    title: "Hybrid RAG over a Persian FAQ",
+    summary:
+      "Retrieval-augmented generation built from scratch in Python: FAISS vector search blended with TF-IDF keywords over 134 Persian Q&A pairs, answered through the Hugging Face Inference API.",
+    tags: ["Python", "RAG", "FAISS"],
+    href: "https://github.com/Danyalmoghadam/RAG-first-project",
+    kind: "Open source · GitHub",
+  },
   {
     title: "EV charging load forecasting",
     summary: "Temporal Fusion Transformer forecasts with weather features, from data pipeline to interpretable horizons.",

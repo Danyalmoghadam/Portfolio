@@ -1,10 +1,36 @@
+import { serverEnv } from "@/lib/server-env";
 import { systemPrompt } from "@/lib/twin-prompt";
 
-const OPENROUTER_URL = `${process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1"}/chat/completions`;
-const DEFAULT_MODEL = "anthropic/claude-haiku-5.5";
+// Any OpenAI-compatible chat endpoint. Configured from the project root .env:
+// OPENAI_API_KEY + OPENAI_API_BASE + DDR_ROUTER_MODEL, with OpenRouter as a fallback.
+function provider() {
+  const env = serverEnv;
+  const openaiKey = env("OPENAI_API_KEY");
+  if (openaiKey) {
+    return {
+      name: "OpenAI-compatible API",
+      key: openaiKey,
+      base: env("OPENAI_API_BASE") || "https://api.openai.com/v1",
+      model: env("TWIN_MODEL") || env("DDR_ROUTER_MODEL") || "gpt-4o-mini",
+      keyVar: "OPENAI_API_KEY",
+    };
+  }
+  const openrouterKey = env("OPENROUTER_API_KEY");
+  if (openrouterKey) {
+    return {
+      name: "OpenRouter",
+      key: openrouterKey,
+      base: env("OPENROUTER_BASE_URL") || "https://openrouter.ai/api/v1",
+      model: env("TWIN_MODEL") || env("OPENROUTER_MODEL") || "anthropic/claude-haiku-5.5",
+      keyVar: "OPENROUTER_API_KEY",
+    };
+  }
+  return null;
+}
 
 const MAX_TURNS = 16;
 const MAX_CHARS = 1500;
+const TIMEOUT_MS = 45_000;
 
 // Simple per-IP limit so a public deployment can't drain the key.
 const WINDOW_MS = 10 * 60 * 1000;
@@ -37,8 +63,8 @@ function parseTurns(body: unknown): Turn[] | null {
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
 export async function POST(req: Request) {
-  const key = process.env.OPENROUTER_API_KEY;
-  if (!key) return fail(503, "The twin is offline: OPENROUTER_API_KEY isn't set on the server.");
+  const api = provider();
+  if (!api) return fail(503, "The twin is offline: no OPENAI_API_KEY is set on the server.");
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
   if (limited(ip)) return fail(429, "That's a lot of questions. Wait a few minutes and try again.");
@@ -46,42 +72,51 @@ export async function POST(req: Request) {
   const turns = parseTurns(await req.json().catch(() => null));
   if (!turns) return fail(400, "Send a question to ask the twin.");
 
-  const upstream = await fetch(OPENROUTER_URL, {
+  const upstream = await fetch(`${api.base.replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${key}`,
+      Authorization: `Bearer ${api.key}`,
       "Content-Type": "application/json",
-      "HTTP-Referer": req.headers.get("origin") ?? "http://localhost:3000",
-      "X-Title": "Danyal Moghadam Doust - Digital Twin",
     },
     body: JSON.stringify({
-      model: process.env.OPENROUTER_MODEL || DEFAULT_MODEL,
+      model: api.model,
       stream: true,
       temperature: 0.4,
       max_tokens: 700,
       messages: [{ role: "system", content: systemPrompt() }, ...turns],
     }),
-    signal: req.signal,
+    // Stop if the visitor leaves or the provider stalls.
+    signal: AbortSignal.any([req.signal, AbortSignal.timeout(TIMEOUT_MS)]),
   }).catch(() => null);
 
-  if (!upstream) return fail(502, "Couldn't reach OpenRouter. Check the server's connection and try again.");
+  if (!upstream) return fail(504, `The ${api.name} didn't respond. Try again in a moment.`);
   if (!upstream.ok || !upstream.body) {
-    console.error("OpenRouter error", upstream.status, await upstream.text().catch(() => ""));
-    if (upstream.status === 401) return fail(502, "OpenRouter rejected the API key. Check OPENROUTER_API_KEY.");
-    if (upstream.status === 402) return fail(502, "The OpenRouter account is out of credits.");
+    console.error(`${api.name} error`, upstream.status, await upstream.text().catch(() => ""));
+    if (upstream.status === 401) return fail(502, `The ${api.name} rejected the key. Check ${api.keyVar}.`);
+    if (upstream.status === 402) return fail(502, "The AI account is out of credits.");
     if (upstream.status === 429) return fail(429, "The model is busy right now. Try again in a moment.");
     return fail(502, "The twin couldn't answer that. Try again.");
   }
 
-  // Re-emit OpenRouter's SSE stream as plain text deltas.
+  // Re-emit the SSE stream as plain text deltas.
   const reader = upstream.body.getReader();
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
   let buffer = "";
 
+  const finish = (controller: ReadableStreamDefaultController<Uint8Array>) => {
+    controller.close();
+    reader.cancel().catch(() => {});
+  };
+
   const stream = new ReadableStream<Uint8Array>({
     async pull(controller) {
-      const { done, value } = await reader.read();
+      const result = await reader.read().catch(() => null);
+      if (!result) {
+        controller.enqueue(encoder.encode("\n\n(The answer timed out. Ask again to retry.)"));
+        return finish(controller);
+      }
+      const { done, value } = result;
       if (done) {
         controller.close();
         return;
@@ -90,25 +125,20 @@ export async function POST(req: Request) {
       const lines = buffer.split("\n");
       buffer = lines.pop() ?? "";
       for (const line of lines) {
-        // Lines starting with ":" are OpenRouter keep-alive comments.
+        // Lines starting with ":" are keep-alive comments.
         if (!line.startsWith("data: ")) continue;
         const data = line.slice(6).trim();
-        if (data === "[DONE]") {
-          controller.close();
-          await reader.cancel();
-          return;
-        }
+        if (data === "[DONE]") return finish(controller);
         try {
           const chunk = JSON.parse(data);
           if (chunk.error) {
-            console.error("OpenRouter stream error", chunk.error);
+            console.error(`${api.name} stream error`, chunk.error);
             controller.enqueue(encoder.encode("\n\n(The connection dropped mid-answer. Ask again to retry.)"));
-            controller.close();
-            await reader.cancel();
-            return;
+            return finish(controller);
           }
-          const delta = chunk.choices?.[0]?.delta?.content;
-          if (delta) controller.enqueue(encoder.encode(delta));
+          const choice = chunk.choices?.[0];
+          if (choice?.delta?.content) controller.enqueue(encoder.encode(choice.delta.content));
+          if (choice?.finish_reason) return finish(controller);
         } catch {
           // Ignore partial or non-JSON lines.
         }

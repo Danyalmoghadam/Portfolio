@@ -13,29 +13,35 @@ npm run build && npm start
 
 ## Digital twin chat
 
-An AI chat ("Ask my digital twin") answers visitors' questions about the career, using OpenRouter.
-It knows only what's in `src/content/profile.ts`. The system prompt is built from that file in
-[`src/lib/twin-prompt.ts`](src/lib/twin-prompt.ts), so editing the profile updates the twin as well.
+"Ask my digital twin" is an AI chat that answers visitors' questions about the career. It knows only
+what's in `src/content/profile.ts`; the system prompt is built from that file in
+[`src/lib/twin-prompt.ts`](src/lib/twin-prompt.ts), so editing the profile updates the twin too.
 
-Set these in the **project root** `.env` (one level above this folder; `next.config.ts` loads it):
+It talks to any OpenAI-compatible endpoint, configured in the **project root** `.env`
+(one level above this folder, read by [`src/lib/server-env.ts`](src/lib/server-env.ts)):
 
 ```bash
-OPENROUTER_API_KEY=sk-or-...
-OPENROUTER_MODEL=anthropic/claude-haiku-5.5   # optional; any OpenRouter model id
+OPENAI_API_KEY=...
+OPENAI_API_BASE=https://api.avalai.ir/v1   # optional, defaults to api.openai.com
+DDR_ROUTER_MODEL=gpt-4o-mini               # model name
+# TWIN_MODEL=...                           # optional override just for the twin
+# OPENROUTER_API_KEY=...                   # used only if OPENAI_API_KEY is absent
 ```
 
-Restart the server after changing them. Without a key the chat shows "The twin is offline".
-The API route (`src/app/api/twin/route.ts`) streams replies, caps message length and history, and
-rate-limits each IP to 30 requests per 10 minutes.
+Restart the server after changing them. The API route (`src/app/api/twin/route.ts`) streams replies,
+caps message length and history, times out after 45 s, and rate-limits each IP to 30 requests per 10 minutes.
+
+On desktop the chat window can be dragged by its title bar, resized from any edge or corner, expanded
+(double-click the title bar), or docked back to the corner; its position is remembered. On phones it opens full-screen.
 
 ## Edit content
 
 Everything on the page comes from [`src/content/profile.ts`](src/content/profile.ts):
 
-- `profile.links`: add LinkedIn / GitHub / Google Scholar URLs and they appear in the contact section.
+- `profile.links`: LinkedIn / GitHub / Google Scholar URLs; set ones appear in the header, contact section and footer.
 - `journey`: roles and degrees. Leave `end` out for a current role; it gets the energized feeder and a live tenure.
 - `publications`, `projects`, `recognition`, `training`, `toolkit`.
-- `caseStudies`: portfolio slots. Give one an `href` and the card switches from "Coming soon" hazard tape to a live link.
+- `caseStudies`: portfolio slots. One with an `href` becomes the featured live card; the rest show as "Coming soon".
 
 Dates are Gregorian months converted from the Persian résumé (each Persian month → the Gregorian month it starts in).
 

@@ -20,11 +20,22 @@ const NAV = [
   { href: "#portfolio", label: "Portfolio" },
 ];
 
+const featured = caseStudies.find((c) => c.href);
+const upcoming = caseStudies.filter((c) => !c.href);
+
 const socials = [
   { label: "LinkedIn", href: profile.links.linkedin },
   { label: "GitHub", href: profile.links.github },
   { label: "Google Scholar", href: profile.links.scholar },
 ].filter((s) => s.href);
+
+function GitHubMark({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden>
+      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+    </svg>
+  );
+}
 
 function SectionHead({ kicker, title, children }: { kicker: string; title: string; children?: React.ReactNode }) {
   return (
@@ -70,13 +81,26 @@ export default function Home() {
               ))}
             </ul>
           </nav>
-          <a
-            href="#contact"
-            className="label inline-flex items-center gap-2 rounded-[3px] bg-ink px-3.5 py-2 text-cabinet transition-colors hover:bg-graphite"
-          >
-            <span className="live-dot size-1.5 rounded-full bg-signal" />
-            Contact
-          </a>
+          <div className="flex items-center gap-2">
+            {profile.links.github && (
+              <a
+                href={profile.links.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GitHub profile"
+                className="grid size-9 place-items-center rounded-[3px] transition-colors hover:bg-ink/10"
+              >
+                <GitHubMark className="size-[18px]" />
+              </a>
+            )}
+            <a
+              href="#contact"
+              className="label inline-flex items-center gap-2 rounded-[3px] bg-ink px-3.5 py-2 text-cabinet transition-colors hover:bg-graphite"
+            >
+              <span className="live-dot size-1.5 rounded-full bg-signal" />
+              Contact
+            </a>
+          </div>
         </div>
       </header>
 
@@ -358,46 +382,85 @@ export default function Home() {
         {/* Portfolio */}
         <section id="portfolio" className="mx-auto max-w-[1280px] px-4 py-24 sm:px-8 md:py-32">
           <SectionHead kicker="Portfolio" title="Coming online.">
-            <p>Case studies are being written up. Each one goes live here as it&apos;s published.</p>
+            <p>The first project is live on GitHub. Case studies for the rest go up here as they&apos;re written.</p>
           </SectionHead>
-          <div className="grid gap-6 md:grid-cols-3">
-            {caseStudies.map((c, i) => {
-              const live = Boolean(c.href);
-              const Card = live ? "a" : "div";
-              return (
-                <Reveal key={c.title} delay={i * 90}>
-                  <Card
-                    {...(live ? { href: c.href } : {})}
-                    className={`group flex h-full flex-col overflow-hidden rounded-[6px] border border-rule bg-cabinet-2 transition-[transform,box-shadow] duration-300 ${
-                      live ? "hover:-translate-y-1 hover:shadow-[0_24px_40px_-24px_rgba(18,20,23,0.5)]" : ""
-                    }`}
-                  >
-                    <div className={live ? "h-2 bg-signal" : "hazard h-2"} />
-                    <div className="flex flex-1 flex-col p-7">
-                      <span className="label mb-8 text-[0.62rem] text-graphite">
-                        {live ? "Case study" : "Coming soon"}
+          {featured && (
+            <Reveal className="mb-6">
+              <a
+                href={featured.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group grid overflow-hidden rounded-[6px] border border-ink bg-ink text-cabinet transition-shadow duration-300 hover:shadow-[0_30px_60px_-30px_rgba(18,20,23,0.7)] lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]"
+              >
+                <div className="flex flex-col p-7 sm:p-10">
+                  <span className="label mb-8 flex items-center gap-2 text-[0.62rem] text-signal">
+                    <span className="live-dot size-1.5 rounded-full bg-signal" />
+                    Live · {featured.kind}
+                  </span>
+                  <h3 className="display text-[clamp(2rem,4vw,3.25rem)]">{featured.title}</h3>
+                  <p className="mt-5 max-w-xl flex-1 text-[1.05rem] text-[#b9bdb6]">{featured.summary}</p>
+                  <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+                    <span className="flex flex-wrap gap-1.5">
+                      {featured.tags.map((t) => (
+                        <span key={t} className="label rounded-[2px] border border-white/20 px-1.5 py-0.5 text-[0.58rem] text-[#b9bdb6]">
+                          {t}
+                        </span>
+                      ))}
+                    </span>
+                    <span className="inline-flex items-center gap-2 font-medium text-signal">
+                      View the code on GitHub
+                      <span aria-hidden className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5">
+                        ↗
                       </span>
-                      <h3 className="font-display text-2xl font-bold leading-tight [font-variation-settings:'wdth'_112]">
-                        {c.title}
-                      </h3>
-                      <p className="mt-3 flex-1 text-graphite">{c.summary}</p>
-                      <div className="mt-8 flex items-center justify-between gap-4">
-                        <span className="flex flex-wrap gap-1.5">
-                          {c.tags.map((t) => (
-                            <span key={t} className="label rounded-[2px] border border-rule px-1.5 py-0.5 text-[0.58rem] text-graphite">
-                              {t}
-                            </span>
-                          ))}
+                    </span>
+                  </div>
+                </div>
+                {/* The retrieval pipeline from the repo's README, as a readout. */}
+                <div aria-hidden className="border-t border-white/10 bg-scope p-7 font-mono text-[0.78rem] leading-relaxed text-[#9fb0a5] sm:p-10 lg:border-l lg:border-t-0">
+                  <p className="label mb-5 text-[0.58rem] text-[#6f7d74]">Pipeline</p>
+                  <ol className="space-y-2.5">
+                    {[
+                      ["xlsx", "134 Q&A rows → documents"],
+                      ["embed", "HF Inference API, L2-normalised"],
+                      ["index", "FAISS IndexFlatIP + TF-IDF (1–2 grams)"],
+                      ["search", "hybrid, min-max normalised"],
+                      ["answer", "numbered evidence → LLM"],
+                    ].map(([k, v]) => (
+                      <li key={k} className="grid grid-cols-[4.5rem_1fr] gap-3">
+                        <span className="text-phase-3">{k}</span>
+                        <span>{v}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="mt-7 border-t border-white/10 pt-5 text-[#e8ece6]">
+                    score = <span className="text-signal">α</span>·semantic + (1 − <span className="text-signal">α</span>)·keyword
+                  </p>
+                </div>
+              </a>
+            </Reveal>
+          )}
+          <div className="grid gap-6 md:grid-cols-3">
+            {upcoming.map((c, i) => (
+              <Reveal key={c.title} delay={i * 90}>
+                <div className="flex h-full flex-col overflow-hidden rounded-[6px] border border-rule bg-cabinet-2">
+                  <div className="hazard h-2" />
+                  <div className="flex flex-1 flex-col p-7">
+                    <span className="label mb-8 text-[0.62rem] text-graphite">Coming soon</span>
+                    <h3 className="font-display text-2xl font-bold leading-tight [font-variation-settings:'wdth'_112]">
+                      {c.title}
+                    </h3>
+                    <p className="mt-3 flex-1 text-graphite">{c.summary}</p>
+                    <span className="mt-8 flex flex-wrap gap-1.5">
+                      {c.tags.map((t) => (
+                        <span key={t} className="label rounded-[2px] border border-rule px-1.5 py-0.5 text-[0.58rem] text-graphite">
+                          {t}
                         </span>
-                        <span aria-hidden className={`text-xl ${live ? "transition-transform group-hover:translate-x-1" : "text-rule"}`}>
-                          →
-                        </span>
-                      </div>
-                    </div>
-                  </Card>
-                </Reveal>
-              );
-            })}
+                      ))}
+                    </span>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
           </div>
         </section>
 
@@ -437,7 +500,12 @@ export default function Home() {
                 <ul className="mt-10 flex flex-wrap gap-6">
                   {socials.map((s) => (
                     <li key={s.label}>
-                      <a href={s.href} className="font-medium underline decoration-2 underline-offset-4 hover:decoration-4">
+                      <a
+                        href={s.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium underline decoration-2 underline-offset-4 hover:decoration-4"
+                      >
                         {s.label} ↗
                       </a>
                     </li>
@@ -451,9 +519,16 @@ export default function Home() {
 
       <footer className="mx-auto flex max-w-[1280px] flex-col gap-3 px-4 py-10 text-graphite sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <p className="label text-[0.62rem]">© 2026 {profile.name.first} {profile.name.last}</p>
-        <a href="#top" className="label text-[0.62rem] hover:text-ink">
-          Back to top ↑
-        </a>
+        <div className="flex items-center gap-6">
+          {profile.links.github && (
+            <a href={profile.links.github} target="_blank" rel="noopener noreferrer" className="label text-[0.62rem] hover:text-ink">
+              GitHub ↗
+            </a>
+          )}
+          <a href="#top" className="label text-[0.62rem] hover:text-ink">
+            Back to top ↑
+          </a>
+        </div>
       </footer>
 
       <Twin />

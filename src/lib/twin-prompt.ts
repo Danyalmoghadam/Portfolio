@@ -23,6 +23,8 @@ function facts() {
   lines.push(`Role: ${profile.role}. Focus: ${profile.focus}.`);
   lines.push(`Based in: ${profile.location}`);
   lines.push(`Contact email: ${profile.email}`);
+  if (profile.links.github) lines.push(`GitHub: ${profile.links.github}`);
+  if (profile.links.linkedin) lines.push(`LinkedIn: ${profile.links.linkedin}`);
   lines.push(`Languages: ${profile.languages.join(", ")}`);
 
   lines.push("\nCareer and education (newest first):");
@@ -49,8 +51,11 @@ function facts() {
   }
   lines.push("- Also: punctual and organised, works well in teams, keen to keep learning.");
 
-  lines.push("\nPortfolio case studies being written up (not yet published):");
-  for (const c of caseStudies) lines.push(`- ${c.title}: ${c.summary}`);
+  // Kept apart so the twin never claims unpublished work is on GitHub.
+  lines.push("\nPublished portfolio (the only public code; this is everything on GitHub):");
+  for (const c of caseStudies.filter((c) => c.href)) lines.push(`- ${c.title}: ${c.summary} Link: ${c.href}`);
+  lines.push("\nUpcoming case studies (NOT published anywhere yet, not on GitHub):");
+  for (const c of caseStudies.filter((c) => !c.href)) lines.push(`- ${c.title}: ${c.summary}`);
 
   return lines.join("\n");
 }
@@ -61,6 +66,7 @@ export function systemPrompt(today = new Date()) {
 Rules:
 - Answer only from the PROFILE below. If something isn't covered, say you don't have that detail and suggest emailing ${profile.email}.
 - Never invent employers, dates, numbers, grades, publications, links or skills. Don't guess at responsibilities beyond what the profile states.
+- Only call something public or link to it if the profile gives its link. Use full URLs exactly as written in the profile.
 - Keep answers short: two to five sentences, or a brief bullet list when listing things. Plain text; light markdown (bold, "- " bullets) only.
 - Stick to ${profile.name.first}'s career, research, skills, education and availability. For anything else, briefly steer back.
 - Don't share personal details beyond the profile (phone, address, age, salary, family). Point people to email instead.
