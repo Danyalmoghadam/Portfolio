@@ -11,6 +11,23 @@ npm run dev        # http://localhost:3000, hot reload
 npm run build && npm start
 ```
 
+## Digital twin chat
+
+An AI chat ("Ask my digital twin") answers visitors' questions about the career, using OpenRouter.
+It knows only what's in `src/content/profile.ts`. The system prompt is built from that file in
+[`src/lib/twin-prompt.ts`](src/lib/twin-prompt.ts), so editing the profile updates the twin as well.
+
+Set these in the **project root** `.env` (one level above this folder; `next.config.ts` loads it):
+
+```bash
+OPENROUTER_API_KEY=sk-or-...
+OPENROUTER_MODEL=anthropic/claude-haiku-5.5   # optional; any OpenRouter model id
+```
+
+Restart the server after changing them. Without a key the chat shows "The twin is offline".
+The API route (`src/app/api/twin/route.ts`) streams replies, caps message length and history, and
+rate-limits each IP to 30 requests per 10 minutes.
+
 ## Edit content
 
 Everything on the page comes from [`src/content/profile.ts`](src/content/profile.ts):

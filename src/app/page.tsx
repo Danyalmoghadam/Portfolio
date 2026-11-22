@@ -2,6 +2,7 @@ import { CopyEmail } from "@/components/CopyEmail";
 import { Journey } from "@/components/Journey";
 import { Reveal } from "@/components/Reveal";
 import { Scope } from "@/components/Scope";
+import { OpenTwinButton, Twin } from "@/components/Twin";
 import {
   caseStudies,
   profile,
@@ -114,12 +115,10 @@ export default function Home() {
                   See the career journey
                   <span aria-hidden className="transition-transform group-hover:translate-y-0.5">↓</span>
                 </a>
-                <a
-                  href={`mailto:${profile.email}`}
-                  className="inline-flex items-center rounded-[3px] border-2 border-ink px-5 py-3 font-medium transition-colors hover:bg-signal"
-                >
-                  Email me
-                </a>
+                <OpenTwinButton className="inline-flex items-center gap-2.5 rounded-[3px] border-2 border-ink px-5 py-3 font-medium transition-colors hover:bg-signal">
+                  <span className="size-1.5 rounded-full bg-ink" aria-hidden />
+                  Ask my digital twin
+                </OpenTwinButton>
               </div>
             </div>
 
@@ -167,7 +166,7 @@ export default function Home() {
 
             {/* Rating plate, as riveted to the side of a switchboard. */}
             <Reveal delay={120}>
-              <div className="screws rounded-[6px] border border-[#9fa19a] bg-gradient-to-b from-[#e4e5e0] to-[#c9cac4] p-6 pt-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_20px_40px_-28px_rgba(18,20,23,0.5)] sm:p-8 sm:pt-10">
+              <div className="screws relative rounded-[6px] border border-[#9fa19a] bg-gradient-to-b from-[#e4e5e0] to-[#c9cac4] p-6 pt-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_20px_40px_-28px_rgba(18,20,23,0.5)] sm:p-8 sm:pt-10">
                 <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b-2 border-ink pb-3">
                   <span className="display text-2xl">Rating plate</span>
                   <span className="label text-[0.6rem] text-graphite">DMD · Rev 2026</span>
@@ -427,6 +426,13 @@ export default function Home() {
                   className="label rounded-[3px] border-2 border-ink px-4 py-3.5 transition-colors hover:bg-ink hover:text-signal"
                 />
               </div>
+              <p className="mt-6 text-[0.95rem]">
+                Quick question?{" "}
+                <OpenTwinButton className="font-medium underline decoration-2 underline-offset-4 hover:decoration-4">
+                  Ask my digital twin
+                </OpenTwinButton>
+                , an AI trained on my résumé.
+              </p>
               {socials.length > 0 && (
                 <ul className="mt-10 flex flex-wrap gap-6">
                   {socials.map((s) => (
@@ -449,6 +455,8 @@ export default function Home() {
           Back to top ↑
         </a>
       </footer>
+
+      <Twin />
     </>
   );
 }
