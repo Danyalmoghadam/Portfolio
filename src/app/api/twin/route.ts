@@ -81,7 +81,7 @@ export async function POST(req: Request) {
     body: JSON.stringify({
       model: api.model,
       stream: true,
-      temperature: 0.4,
+      temperature: 0.2,
       max_tokens: 700,
       messages: [{ role: "system", content: systemPrompt() }, ...turns],
     }),
@@ -98,53 +98,59 @@ export async function POST(req: Request) {
     return fail(502, "The twin couldn't answer that. Try again.");
   }
 
-  // Re-emit the SSE stream as plain text deltas.
+  // Re-emit the SSE stream as plain text deltas. This drains the upstream in one loop:
+  // many chunks carry no text (avalai opens with `"choices": []`), and a pull() that
+  // returns without enqueueing is never called again, which stalls the stream.
   const reader = upstream.body.getReader();
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
-  let buffer = "";
+  let cancelled = false;
 
-  const finish = (controller: ReadableStreamDefaultController<Uint8Array>) => {
-    controller.close();
-    reader.cancel().catch(() => {});
+  // Returns false once the answer is complete.
+  const relay = (line: string, emit: (text: string) => void) => {
+    // Lines starting with ":" are keep-alive comments.
+    if (!line.startsWith("data:")) return true;
+    const data = line.slice(5).trim();
+    if (data === "[DONE]") return false;
+    try {
+      const chunk = JSON.parse(data);
+      if (chunk.error) {
+        console.error(`${api.name} stream error`, chunk.error);
+        emit("\n\n(The connection dropped mid-answer. Ask again to retry.)");
+        return false;
+      }
+      const choice = chunk.choices?.[0];
+      if (choice?.delta?.content) emit(choice.delta.content);
+      return !choice?.finish_reason;
+    } catch {
+      return true; // Partial or non-JSON line.
+    }
   };
 
   const stream = new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      const result = await reader.read().catch(() => null);
-      if (!result) {
-        controller.enqueue(encoder.encode("\n\n(The answer timed out. Ask again to retry.)"));
-        return finish(controller);
-      }
-      const { done, value } = result;
-      if (done) {
-        controller.close();
-        return;
-      }
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() ?? "";
-      for (const line of lines) {
-        // Lines starting with ":" are keep-alive comments.
-        if (!line.startsWith("data: ")) continue;
-        const data = line.slice(6).trim();
-        if (data === "[DONE]") return finish(controller);
-        try {
-          const chunk = JSON.parse(data);
-          if (chunk.error) {
-            console.error(`${api.name} stream error`, chunk.error);
-            controller.enqueue(encoder.encode("\n\n(The connection dropped mid-answer. Ask again to retry.)"));
-            return finish(controller);
-          }
-          const choice = chunk.choices?.[0];
-          if (choice?.delta?.content) controller.enqueue(encoder.encode(choice.delta.content));
-          if (choice?.finish_reason) return finish(controller);
-        } catch {
-          // Ignore partial or non-JSON lines.
+    async start(controller) {
+      const emit = (text: string) => controller.enqueue(encoder.encode(text));
+      let buffer = "";
+      try {
+        read: for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() ?? "";
+          for (const line of lines) if (!relay(line, emit)) break read;
         }
+      } catch (e) {
+        if (cancelled) return;
+        console.error(`${api.name} stream failed`, e);
+        emit("\n\n(The answer timed out. Ask again to retry.)");
       }
+      if (cancelled) return;
+      controller.close();
+      reader.cancel().catch(() => {});
     },
     cancel() {
+      cancelled = true;
       return reader.cancel();
     },
   });

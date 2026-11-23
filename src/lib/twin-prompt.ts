@@ -27,8 +27,15 @@ function facts() {
   if (profile.links.linkedin) lines.push(`LinkedIn: ${profile.links.linkedin}`);
   lines.push(`Languages: ${profile.languages.join(", ")}`);
 
-  lines.push("\nCareer and education (newest first):");
-  for (const s of [...journey].sort((a, b) => b.start.localeCompare(a.start))) {
+  // Degrees get their own section: small models mix up institutions in a combined timeline.
+  lines.push("\nEducation (each degree is from a different university):");
+  for (const s of journey.filter((s) => s.track === "education")) {
+    const when = s.end ? `${s.start.slice(0, 4)}–${s.end.slice(0, 4)}, graduated (completed)` : `since ${s.start.slice(0, 4)}, in progress`;
+    lines.push(`- ${s.role} at ${s.org}, ${s.place}, ${when}${s.note ? `. ${s.note}` : ""}`);
+  }
+
+  lines.push("\nWork and teaching roles (newest first):");
+  for (const s of [...journey].filter((s) => s.track !== "education").sort((a, b) => b.start.localeCompare(a.start))) {
     const when = `${fmt(s.start)} to ${s.end ? fmt(s.end) : "present"}`;
     lines.push(`- ${s.role}, ${s.org}, ${s.place} (${when}; ${s.track})${s.note ? `. ${s.note}` : ""}`);
   }
