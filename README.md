@@ -17,12 +17,12 @@ npm run build && npm start
 what's in `src/content/profile.ts`; the system prompt is built from that file in
 [`src/lib/twin-prompt.ts`](src/lib/twin-prompt.ts), so editing the profile updates the twin too.
 
-It talks to any OpenAI-compatible endpoint, configured in the **project root** `.env`
-(one level above this folder, read by [`src/lib/server-env.ts`](src/lib/server-env.ts)):
+It talks to any OpenAI-compatible endpoint. Copy `.env.example` to `.env.local` and fill it in
+(read by [`src/lib/server-env.ts`](src/lib/server-env.ts); a `.env` one level above this folder also works):
 
 ```bash
 OPENAI_API_KEY=...
-OPENAI_API_BASE=https://api.avalai.ir/v1   # optional, defaults to api.openai.com
+OPENAI_API_BASE=https://api.openai.com/v1  # optional, any OpenAI-compatible base URL
 DDR_ROUTER_MODEL=gpt-4o-mini               # model name
 # TWIN_MODEL=...                           # optional override just for the twin
 # OPENROUTER_API_KEY=...                   # used only if OPENAI_API_KEY is absent
@@ -51,3 +51,11 @@ Dates are Gregorian months converted from the Persian résumé (each Persian mon
 - Type: Archivo Expanded (display), IBM Plex Sans (body), IBM Plex Mono (labels), Vazirmatn (Persian name).
 - `src/components/Scope.tsx`: the three-phase oscilloscope in the hero. Hover to probe instantaneous values.
 - `src/components/Journey.tsx`: career timeline drawn as a single-line diagram (breakers, disconnectors, transformers).
+
+## Deploy to Vercel
+
+1. Push this folder to GitHub and import the repo at [vercel.com/new](https://vercel.com/new). Vercel detects Next.js; keep the defaults.
+2. In **Settings → Environment Variables**, add `OPENAI_API_KEY`, `OPENAI_API_BASE` and `DDR_ROUTER_MODEL` (Production and Preview).
+3. Deploy. Every push to `main` redeploys automatically.
+
+The page is static; only `/api/twin` runs as a serverless function (`maxDuration` 60 s). The rate limit is in memory, so it applies per function instance.

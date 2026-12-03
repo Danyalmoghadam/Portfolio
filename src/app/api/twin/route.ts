@@ -1,6 +1,9 @@
 import { serverEnv } from "@/lib/server-env";
 import { systemPrompt } from "@/lib/twin-prompt";
 
+// Leaves headroom over TIMEOUT_MS so serverless hosts (Vercel) never cut a reply short.
+export const maxDuration = 60;
+
 // Any OpenAI-compatible chat endpoint. Configured from the project root .env:
 // OPENAI_API_KEY + OPENAI_API_BASE + DDR_ROUTER_MODEL, with OpenRouter as a fallback.
 function provider() {
