@@ -59,3 +59,13 @@ Dates are Gregorian months converted from the Persian résumé (each Persian mon
 3. Deploy. Every push to `main` redeploys automatically.
 
 The page is static; only `/api/twin` runs as a serverless function (`maxDuration` 60 s). The rate limit is in memory, so it applies per function instance.
+
+## Deploy to Render
+
+The site is not purely static: `/api/twin` needs a running server, so deploy it as a **Web Service**, not a Static Site.
+
+- One click: Render → **New → Blueprint**, pick this repo; it reads `render.yaml`.
+- Or manually: **New → Web Service**, runtime Node, build `npm ci && npm run build`, start `npm start`.
+- Environment variables: `OPENAI_API_KEY`, `OPENAI_API_BASE`, `DDR_ROUTER_MODEL`, and `NODE_VERSION=22`.
+
+Next.js reads Render's `PORT` automatically. On the free plan the service sleeps after inactivity, so the first visit can take ~30–60 s.

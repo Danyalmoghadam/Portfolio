@@ -69,3 +69,10 @@ Never commit real keys. `.env*` is git-ignored except `.env.example`. Without a 
 - Set the env vars above in Vercel → Project Settings → Environment Variables, then redeploy.
 - `/api/twin` exports `maxDuration = 60` so the 45 s upstream timeout fits the function limit.
 - The rate limiter is in memory, so on serverless it is per instance (best effort, not global).
+
+## Deployment (Render)
+
+- Must be a **Web Service** (Node), not a Static Site, because of `/api/twin`. Config lives in `render.yaml`.
+- Build `npm ci && npm run build`, start `npm start`; Next binds to Render's `PORT`. `NODE_VERSION=22`.
+- Same env vars as above; `OPENAI_API_KEY` and `OPENAI_API_BASE` are set in the dashboard (`sync: false`).
+- One long-running instance, so the in-memory rate limiter works as intended there.

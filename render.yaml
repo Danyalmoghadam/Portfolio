@@ -1,0 +1,18 @@
+# Render Blueprint: deploys the site as a Node web service (the /api/twin chat needs a server).
+services:
+  - type: web
+    name: portfolio
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: OPENAI_API_KEY
+        sync: false # entered in the Render dashboard, never committed
+      - key: OPENAI_API_BASE
+        sync: false
+      - key: DDR_ROUTER_MODEL
+        value: gpt-4o-mini
